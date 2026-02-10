@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Slots</title>
+    <style>
+        body {
+            background-color: #0a0a1e;
+            color: white;
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .header {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background-color: #1e1e3a;
+            padding: 10px 20px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+        }
+        .header img {
+            width: 30px;
+            height: 30px;
+            margin-right: 10px;
+        }
+        .balance {
+            font-size: 24px;
+        }
+        .slot-machine {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #1e1e3a;
+            padding: 20px;
+            border-radius: 20px;
+        }
+        .reels {
+            display: flex;
+            margin-bottom: 20px;
+        }
+        .reel {
+            display: flex;
+            flex-direction: column;
+            width: 100px;
+            margin: 0 5px;
+        }
+        .symbol {
+            height: 100px;
+            background-color: white;
+            color: black;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            border-radius: 10px;
+            margin-bottom: 5px;
+        }
+        .symbol:last-child {
+            margin-bottom: 0;
+        }
+        .bet-section {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .bet-label {
+            margin-right: 10px;
+        }
+        .bet-input {
+            width: 100px;
+            padding: 10px;
+            border-radius: 10px;
+            border: none;
+            text-align: center;
+            background-color: #2a2a4a;
+            color: white;
+            margin: 0 5px;
+        }
+        .bet-button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+        .spin-button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 20px;
+            font-size: 20px;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+        .history {
+            font-size: 14px;
+            text-align: center;
+            width: 300px;
+            height: 100px;
+            overflow-y: auto;
+            background-color: #2a2a4a;
+            padding: 10px;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <img src="coin.png" alt="Coin">
+        <span class="balance">1000</span>
+    </div>
+    <div class="slot-machine">
+        <h1>SLOTS</h1>
+        <div class="reels">
+            <div class="reel" id="reel0">
+                <div class="symbol">?</div>
+                <div class="symbol">?</div>
+                <div class="symbol">?</div>
+            </div>
+            <div class="reel" id="reel1">
+                <div class="symbol">?</div>
+                <div class="symbol">?</div>
+                <div class="symbol">?</div>
+            </div>
+            <div class="reel" id="reel2">
+                <div class="symbol">?</div>
+                <div class="symbol">?</div>
+                <div class="symbol">?</div>
+            </div>
+        </div>
+        <div class="bet-section">
+            <span class="bet-label">Ставка</span>
+            <button class="bet-button" onclick="adjustBet(0.5)">1/2</button>
+            <input type="number" class="bet-input" id="bet" value="1" min="1">
+            <button class="bet-button" onclick="adjustBet(2)">x2</button>
+        </div>
+        <button class="spin-button" id="spin-button" onclick="spin()">СПИН</button>
+        <div class="history" id="history"></div>
+    </div>
+
+    <script>
+        let balance = 1000;
+        const symbols = ['🍒', '🍋', '🍊', '🍇', '🔔', '🍉', '7'];
+        const payouts = {
+            '🍒': 5,
+            '🍋': 10,
+            '🍊': 15,
+            '🍇': 20,
+            '🔔': 30,
+            '🍉': 50,
+            '7': 100
+        };
+
+        const paylines = [
+            // Horizontal rows
+            [[0,0], [0,1], [0,2]],
+            [[1,0], [1,1], [1,2]],
+            [[2,0], [2,1], [2,2]],
+            // Vertical columns
+            [[0,0], [1,0], [2,0]],
+            [[0,1], [1,1], [2,1]],
+            [[0,2], [1,2], [2,2]],
+            // Diagonals
+            [[0,0], [1,1], [2,2]],
+            [[0,2], [1,1], [2,0]]
+        ];
+
+        function adjustBet(factor) {
+            const betInput = document.getElementById('bet');
+            betInput.value = Math.max(1, Math.floor(betInput.value * factor));
+        }
+
+        function getRandomSymbol() {
+            return symbols[Math.floor(Math.random() * symbols.length)];
+        }
+
+        function updateBalance() {
+            document.querySelector('.balance').textContent = balance;
+        }
+
+        function addToHistory(message, color) {
+            const history = document.getElementById('history');
+            history.innerHTML += `<p style="color: ${color}; margin: 0;">${message}</p>`;
+            history.scrollTop = history.scrollHeight;
+        }
+
+        function setReelSymbols(col, symArray) {
+            const reel = document.getElementById(`reel${col}`);
+            const symElems = reel.querySelectorAll('.symbol');
+            for (let i = 0; i < 3; i++) {
+                symElems[i].textContent = symArray[i];
+            }
+        }
+
+        function startSpinning(col) {
+            const interval = setInterval(() => {
+                setReelSymbols(col, [getRandomSymbol(), getRandomSymbol(), getRandomSymbol()]);
+            }, 100);
+            return interval;
+        }
+
+        function calculateWin(grid, bet) {
+            let totalWin = 0;
+            for (let line of paylines) {
+                const s1 = grid[line[0][0]][line[0][1]];
+                const s2 = grid[line[1][0]][line[1][1]];
+                const s3 = grid[line[2][0]][line[2][1]];
+                if (s1 === s2 && s2 === s3) {
+                    totalWin += bet * (payouts[s1] || 0);
+                }
+            }
+            return totalWin;
+        }
+
+        function spin() {
+            const bet = parseInt(document.getElementById('bet').value) || 1;
+            if (bet > balance || bet < 1) {
+                alert('Неверная ставка!');
+                return;
+            }
+            balance -= bet;
+            updateBalance();
+            document.getElementById('spin-button').disabled = true;
+
+            // Generate final grid
+            const grid = [];
+            for (let row = 0; row < 3; row++) {
+                grid[row] = [];
+                for (let col = 0; col < 3; col++) {
+                    grid[row][col] = getRandomSymbol();
+                }
+            }
+
+            const intervals = [];
+            for (let col = 0; col < 3; col++) {
+                intervals[col] = startSpinning(col);
+            }
+
+            for (let col = 0; col < 3; col++) {
+                setTimeout(() => {
+                    clearInterval(intervals[col]);
+                    setReelSymbols(col, [grid[0][col], grid[1][col], grid[2][col]]);
+                    if (col === 2) {
+                        const win = calculateWin(grid, bet);
+                        balance += win;
+                        updateBalance();
+                        if (win > 0) {
+                            addToHistory(`Выигрыш: ${win}`, 'green');
+                        } else {
+                            addToHistory(`Проигрыш: ${bet}`, 'red');
+                        }
+                        document.getElementById('spin-button').disabled = false;
+                    }
+                }, 1000 + col * 500);
+            }
+        }
+    </script>
+</body>
+</html>
